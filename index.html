@@ -1,245 +1,699 @@
-
+<!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DGF BR Network Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #0f1117; }
-        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: #2f81f7; }
-        
-        .glass-effect {
-            background: rgba(22, 27, 34, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DGF BR Network Topology</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+    }
+
+    body{
+        font-family:'Inter',sans-serif;
+        background:#070b12;
+        overflow:hidden;
+        color:white;
+    }
+
+    ::-webkit-scrollbar{
+        width:6px;
+    }
+
+    ::-webkit-scrollbar-thumb{
+        background:#ffcc00;
+        border-radius:10px;
+    }
+
+    .glass{
+        background:rgba(15,23,42,.55);
+        backdrop-filter:blur(18px);
+        border:1px solid rgba(255,255,255,.05);
+    }
+
+    .glow-yellow{
+        box-shadow:
+            0 0 15px rgba(255,204,0,.15),
+            0 0 30px rgba(255,204,0,.08);
+    }
+
+    .node{
+        position:absolute;
+        width:110px;
+        height:110px;
+        border-radius:24px;
+        background:rgba(15,23,42,.95);
+        border:1px solid rgba(255,255,255,.08);
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+        align-items:center;
+        transition:.3s;
+        z-index:2;
+    }
+
+    .node:hover{
+        transform:scale(1.06);
+        border-color:#ffcc00;
+        box-shadow:0 0 35px rgba(255,204,0,.25);
+    }
+
+    .pulse{
+        animation:pulse 2s infinite;
+    }
+
+    @keyframes pulse{
+        0%{
+            box-shadow:0 0 0 0 rgba(255,204,0,.5);
         }
-        
-        .card-hover:hover {
-            transform: translateY(-4px);
-            border-color: #2f81f7;
-            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+        70%{
+            box-shadow:0 0 0 18px rgba(255,204,0,0);
         }
-    </style>
+        100%{
+            box-shadow:0 0 0 0 rgba(255,204,0,0);
+        }
+    }
+
+    .line{
+        position:absolute;
+        height:2px;
+        background:linear-gradient(90deg,#ffcc00,transparent);
+        transform-origin:left center;
+        opacity:.7;
+    }
+
+    .traffic{
+        position:absolute;
+        width:10px;
+        height:10px;
+        border-radius:50%;
+        background:#ffcc00;
+        box-shadow:0 0 10px #ffcc00;
+        animation:move 4s linear infinite;
+    }
+
+    @keyframes move{
+        from{
+            left:0;
+            opacity:0;
+        }
+        10%{
+            opacity:1;
+        }
+        90%{
+            opacity:1;
+        }
+        to{
+            left:100%;
+            opacity:0;
+        }
+    }
+
+    .critical{
+        border-color:#ef4444 !important;
+        box-shadow:0 0 25px rgba(239,68,68,.25);
+    }
+
+    .warning{
+        border-color:#f59e0b !important;
+    }
+
+    .healthy{
+        border-color:#22c55e !important;
+    }
+
+    .status-dot{
+        width:8px;
+        height:8px;
+        border-radius:50%;
+    }
+
+    .radial{
+        background:
+            radial-gradient(circle at center,
+            rgba(255,204,0,.25) 0%,
+            rgba(255,204,0,.05) 45%,
+            transparent 70%);
+    }
+
+    .topology-bg{
+        background-image:
+            linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px);
+        background-size:40px 40px;
+    }
+</style>
 </head>
-<body class="bg-[#0f1117] text-slate-200 h-screen overflow-hidden">
-    <div class="flex h-full w-full">
-        
-        <!-- Sidebar -->
-        <aside class="w-20 bg-[#161b22] border-r border-slate-800 flex flex-col items-center py-8 gap-8 z-20">
-            <div class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-900/20 mb-4 cursor-pointer hover:rotate-6 transition-transform">
-                <i data-lucide="globe" class="text-white w-6 h-6"></i>
-            </div>
-            
-            <nav class="flex flex-col gap-6 flex-1">
-                <button class="p-3 bg-blue-600/10 text-blue-500 rounded-xl transition-all" title="Overview">
-                    <i data-lucide="layout-grid" class="w-6 h-6"></i>
-                </button>
-                <button class="p-3 text-slate-500 hover:text-slate-300 transition-colors" title="Mapa Geográfico">
-                    <i data-lucide="map" class="w-6 h-6"></i>
-                </button>
-                <button class="p-3 text-slate-500 hover:text-slate-300 transition-colors" title="Logs de Atividade">
-                    <i data-lucide="activity" class="w-6 h-6"></i>
-                </button>
-                <button class="p-3 text-slate-500 hover:text-slate-300 transition-colors relative" title="Alertas">
-                    <i data-lucide="bell" class="w-6 h-6"></i>
-                    <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-[#161b22]"></span>
-                </button>
-            </nav>
 
-            <button class="p-3 text-slate-500 hover:text-slate-300 transition-colors" title="Configurações">
-                <i data-lucide="settings" class="w-6 h-6"></i>
+<body>
+
+<div class="flex h-screen w-screen">
+
+    <!-- SIDEBAR -->
+    <aside class="w-20 bg-[#06090f] border-r border-slate-800 flex flex-col items-center py-6 gap-6">
+
+        <div class="w-12 h-12 rounded-2xl bg-[#ffcc00] text-black flex items-center justify-center font-black text-xl shadow-2xl shadow-yellow-500/30">
+            D
+        </div>
+
+        <div class="flex flex-col gap-5 mt-10">
+
+            <button class="w-12 h-12 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-400">
+                <i data-lucide="network"></i>
             </button>
-        </aside>
 
-        <main class="flex-1 flex flex-col relative overflow-hidden">
-            
-            <!-- Header -->
-            <header class="h-20 border-b border-slate-800 flex items-center justify-between px-8 glass-effect sticky top-0 z-10">
-                <div>
-                    <h1 class="text-xl font-bold text-white tracking-tight">DGF BR Network</h1>
-                    <p class="text-[10px] text-slate-500 flex items-center gap-1.5 uppercase font-semibold tracking-wider">
-                        <i data-lucide="clock" class="w-3 h-3 text-blue-500"></i> Última atualização: 13/05/2026 17:21:01
-                    </p>
-                </div>
+            <button class="w-12 h-12 rounded-xl hover:bg-slate-800 flex items-center justify-center text-slate-400">
+                <i data-lucide="activity"></i>
+            </button>
 
-                <div class="flex items-center gap-6">
-                    <!-- Search Bar -->
-                    <div class="relative hidden md:block">
-                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4"></i>
-                        <input 
-                            type="text" 
-                            id="search-input"
-                            placeholder="Filtrar localidade..." 
-                            class="bg-[#1c2128] border border-slate-700/50 rounded-lg py-2 pl-10 pr-4 text-sm w-64 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-600"
-                        />
-                    </div>
-                    
-                    <div class="flex items-center gap-3 pl-6 border-l border-slate-800">
-                        <div class="text-right hidden sm:block">
-                            <p class="text-xs font-bold text-slate-200">Admin User</p>
-                            <p class="text-[10px] text-slate-500">Super Admin</p>
-                        </div>
-                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 border-2 border-slate-800 shadow-xl flex items-center justify-center font-bold text-white">
-                            AD
-                        </div>
-                    </div>
-                </div>
-            </header>
+            <button class="w-12 h-12 rounded-xl hover:bg-slate-800 flex items-center justify-center text-slate-400">
+                <i data-lucide="map"></i>
+            </button>
 
-            <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-8">
-                
-                <!-- KPI Statistics Row -->
-                <section id="stats-row" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <!-- Stat 1 -->
-                    <div class="bg-[#161b22] p-5 rounded-2xl border border-slate-800/50 flex flex-col gap-1">
-                        <div class="flex justify-between items-start mb-2">
-                            <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Máquinas</span>
-                            <div class="p-2 bg-blue-500/10 rounded-lg"><i data-lucide="monitor" class="w-4 h-4 text-blue-400"></i></div>
-                        </div>
-                        <div class="text-3xl font-bold text-white">452</div>
-                        <div class="text-xs text-blue-500 font-medium">+12 novas hoje</div>
-                    </div>
-                    <!-- Stat 2 -->
-                    <div class="bg-[#161b22] p-5 rounded-2xl border border-slate-800/50 flex flex-col gap-1">
-                        <div class="flex justify-between items-start mb-2">
-                            <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Online Agora</span>
-                            <div class="p-2 bg-green-500/10 rounded-lg"><i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i></div>
-                        </div>
-                        <div class="text-3xl font-bold text-white" id="online-count">382</div>
-                        <div class="text-xs text-green-500 font-medium">84.5% de disponibilidade</div>
-                    </div>
-                    <!-- Stat 3 -->
-                    <div class="bg-[#161b22] p-5 rounded-2xl border border-slate-800/50 flex flex-col gap-1">
-                        <div class="flex justify-between items-start mb-2">
-                            <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Offline</span>
-                            <div class="p-2 bg-red-500/10 rounded-lg"><i data-lucide="alert-triangle" class="w-4 h-4 text-red-400"></i></div>
-                        </div>
-                        <div class="text-3xl font-bold text-white" id="offline-count">70</div>
-                        <div class="text-xs text-red-500 font-medium">Crítico: 12 servidores</div>
-                    </div>
-                    <!-- Stat 4 -->
-                    <div class="bg-[#161b22] p-5 rounded-2xl border border-slate-800/50 flex flex-col gap-1">
-                        <div class="flex justify-between items-start mb-2">
-                            <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Tempo de Uptime</span>
-                            <div class="p-2 bg-purple-500/10 rounded-lg"><i data-lucide="activity" class="w-4 h-4 text-purple-400"></i></div>
-                        </div>
-                        <div class="text-3xl font-bold text-white">99.9%</div>
-                        <div class="text-xs text-slate-500 font-medium">Últimos 30 dias</div>
-                    </div>
-                </section>
+            <button class="w-12 h-12 rounded-xl hover:bg-slate-800 flex items-center justify-center text-slate-400 relative">
+                <i data-lucide="bell"></i>
 
-                <section>
-                    <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-lg font-semibold text-white flex items-center gap-2">
-                            <i data-lucide="server" class="w-5 h-5 text-blue-500"></i>
-                            Status por Localidade
-                        </h2>
-                        <div class="flex gap-1 bg-[#1c2128] p-1 rounded-lg border border-slate-800">
-                            <button class="px-3 py-1 text-xs font-medium bg-blue-600 text-white rounded-md">Grade</button>
-                            <button class="px-3 py-1 text-xs font-medium text-slate-500 hover:text-slate-300">Mapa</button>
-                        </div>
-                    </div>
+                <div class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full pulse"></div>
+            </button>
 
-                    <!-- Location Grid Container -->
-                    <div id="location-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-                        <!-- Cards will be injected by JavaScript -->
-                    </div>
-                </section>
-            </div>
-            
-            <!-- Footer Information -->
-            <footer class="h-10 border-t border-slate-800/50 flex items-center justify-center px-8 bg-[#0f1117]/80 text-[10px] text-slate-600 uppercase tracking-[0.2em]">
-                DGF Infrastructure Monitoring — v2.4.0-stable
-            </footer>
-        </main>
-    </div>
+        </div>
 
-    <script>
-        const locations = [
-            { id: 'SAO', name: 'São Paulo', online: 89, total: 167, status: 'warning' },
-            { id: 'CPQ', name: 'Campinas', online: 68, total: 119, status: 'success' },
-            { id: 'CWB', name: 'Curitiba', online: 7, total: 11, status: 'success' },
-            { id: 'POA', name: 'Porto Alegre', online: 10, total: 11, status: 'success' },
-            { id: 'BHZ', name: 'Belo Horizonte', online: 7, total: 9, status: 'success' },
-            { id: 'GRU', name: 'Guarulhos', online: 0, total: 6, status: 'error' },
-            { id: 'SSZ', name: 'Santos', online: 25, total: 37, status: 'warning' },
-            { id: 'VCP', name: 'Viracopos', online: 7, total: 7, status: 'success' },
-            { id: 'RIO', name: 'Rio de Janeiro', online: 3, total: 13, status: 'error' },
-            { id: 'MAO', name: 'Manaus', online: 5, total: 5, status: 'success' },
-            { id: 'SSA', name: 'Salvador', online: 1, total: 2, status: 'warning' },
-            { id: 'FOR', name: 'Fortaleza', online: 4, total: 4, status: 'success' }
-        ];
+    </aside>
 
-        function renderLocations(filter = '') {
-            const grid = document.getElementById('location-grid');
-            grid.innerHTML = '';
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col overflow-hidden">
 
-            const filtered = locations.filter(loc => 
-                loc.name.toLowerCase().includes(filter.toLowerCase()) || 
-                loc.id.toLowerCase().includes(filter.toLowerCase())
-            );
+        <!-- HEADER -->
+        <header class="h-20 border-b border-slate-800 bg-[#0b111b]/90 backdrop-blur-xl flex items-center justify-between px-8">
 
-            filtered.forEach(loc => {
-                const percentage = (loc.online / loc.total) * 100;
-                let statusColor = 'bg-green-500';
-                let statusBorder = 'border-green-500/20';
-                
-                if (loc.status === 'warning') statusColor = 'bg-yellow-500';
-                if (loc.status === 'error') statusColor = 'bg-red-500';
+            <div>
+                <h1 class="text-2xl font-black tracking-tight">
+                    DGF BR Network Topology
+                </h1>
 
-                const card = document.createElement('div');
-                card.className = 'bg-[#161b22] border border-slate-800/60 p-5 rounded-2xl flex flex-col gap-4 relative overflow-hidden group card-hover transition-all cursor-pointer';
-                
-                card.innerHTML = `
-                    <div class="absolute top-0 left-0 w-1 h-full ${statusColor}"></div>
-                    
-                    <div class="flex justify-between items-center">
-                        <span class="text-[10px] font-black text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded tracking-tighter uppercase">${loc.id}</span>
-                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-600 group-hover:text-white transition-colors"></i>
+                <div class="flex items-center gap-4 mt-1 text-xs text-slate-400">
+
+                    <div class="flex items-center gap-1">
+                        <div class="w-2 h-2 rounded-full bg-green-400"></div>
+                        LIVE MONITORING
                     </div>
 
                     <div>
-                        <h3 class="font-semibold text-slate-100 group-hover:text-blue-400 transition-colors">${loc.name}</h3>
-                        <div class="mt-2 flex items-baseline gap-1.5">
-                            <span class="text-2xl font-bold text-white">${loc.online}</span>
-                            <span class="text-xs text-slate-500 font-medium">/ ${loc.total} <span class="text-[10px] opacity-60">ATIVOS</span></span>
+                        Last Sync: 15/05/2026 11:48:14
+                    </div>
+
+                    <div class="text-yellow-400">
+                        4 Critical Alerts
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-3 w-4 h-4 text-slate-500"></i>
+
+                    <input
+                        type="text"
+                        placeholder="Search branch..."
+                        class="w-72 bg-[#111827] border border-slate-700 rounded-xl py-2.5 pl-10 pr-4 outline-none focus:border-yellow-500 text-sm"
+                    />
+                </div>
+
+                <div class="w-11 h-11 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center font-black text-black">
+                    GL
+                </div>
+
+            </div>
+
+        </header>
+
+        <!-- CONTENT -->
+        <div class="flex-1 flex overflow-hidden">
+
+            <!-- LEFT PANEL -->
+            <section class="w-[320px] border-r border-slate-800 bg-[#0a1018] overflow-y-auto p-5 space-y-5">
+
+                <!-- HEALTH -->
+                <div class="glass rounded-3xl p-5 glow-yellow radial">
+
+                    <div class="flex justify-between items-center">
+
+                        <div>
+                            <div class="text-xs text-slate-400 uppercase">
+                                Network Health
+                            </div>
+
+                            <div class="text-5xl font-black mt-2 text-yellow-400">
+                                92%
+                            </div>
+
+                            <div class="text-green-400 text-sm mt-1">
+                                Excellent Stability
+                            </div>
+                        </div>
+
+                        <div class="w-20 h-20 rounded-full border-4 border-yellow-400 flex items-center justify-center pulse">
+                            <i data-lucide="shield-check" class="w-8 h-8 text-yellow-400"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- KPI -->
+                <div class="grid grid-cols-2 gap-4">
+
+                    <div class="glass rounded-2xl p-4">
+                        <div class="text-slate-400 text-xs uppercase">
+                            Devices
+                        </div>
+
+                        <div class="text-3xl font-black mt-2">
+                            452
+                        </div>
+
+                        <div class="text-green-400 text-xs mt-2">
+                            +14 today
                         </div>
                     </div>
 
-                    <div class="space-y-1.5">
-                        <div class="flex justify-between text-[10px] font-bold text-slate-500">
-                            <span>SINAL</span>
-                            <span>${Math.round(percentage)}%</span>
+                    <div class="glass rounded-2xl p-4">
+                        <div class="text-slate-400 text-xs uppercase">
+                            VPN Active
                         </div>
-                        <div class="w-full h-1.5 bg-slate-800/50 rounded-full overflow-hidden">
-                            <div class="h-full rounded-full ${statusColor} transition-all duration-1000" style="width: ${percentage}%"></div>
+
+                        <div class="text-3xl font-black mt-2">
+                            67
+                        </div>
+
+                        <div class="text-yellow-400 text-xs mt-2">
+                            Stable
                         </div>
                     </div>
-                `;
-                grid.appendChild(card);
-            });
-            
-            // Re-initialize Lucide icons for new elements
-            lucide.createIcons();
-        }
 
-        // Initialize
-        document.addEventListener('DOMContentLoaded', () => {
-            renderLocations();
-            lucide.createIcons();
+                    <div class="glass rounded-2xl p-4">
+                        <div class="text-slate-400 text-xs uppercase">
+                            Avg Latency
+                        </div>
 
-            // Handle Search
-            const searchInput = document.getElementById('search-input');
-            searchInput.addEventListener('input', (e) => {
-                renderLocations(e.target.value);
-            });
-        });
-    </script>
+                        <div class="text-3xl font-black mt-2">
+                            18ms
+                        </div>
+
+                        <div class="text-green-400 text-xs mt-2">
+                            Excellent
+                        </div>
+                    </div>
+
+                    <div class="glass rounded-2xl p-4">
+                        <div class="text-slate-400 text-xs uppercase">
+                            Weak WiFi
+                        </div>
+
+                        <div class="text-3xl font-black mt-2 text-red-400">
+                            12
+                        </div>
+
+                        <div class="text-red-400 text-xs mt-2">
+                            Attention
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- WIFI -->
+                <div class="glass rounded-3xl p-5">
+
+                    <div class="flex items-center justify-between mb-5">
+
+                        <h3 class="font-bold">
+                            WiFi Experience
+                        </h3>
+
+                        <i data-lucide="wifi" class="text-yellow-400"></i>
+
+                    </div>
+
+                    <div class="space-y-4">
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>Excellent</span>
+                                <span>72%</span>
+                            </div>
+
+                            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full w-[72%] bg-green-500 rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>Good</span>
+                                <span>18%</span>
+                            </div>
+
+                            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full w-[18%] bg-yellow-500 rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>Weak</span>
+                                <span>10%</span>
+                            </div>
+
+                            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full w-[10%] bg-red-500 rounded-full"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- ACTIVITY -->
+                <div class="glass rounded-3xl p-5">
+
+                    <div class="flex items-center justify-between mb-4">
+
+                        <h3 class="font-bold">
+                            Live Activity
+                        </h3>
+
+                        <div class="w-2 h-2 bg-green-400 rounded-full pulse"></div>
+
+                    </div>
+
+                    <div class="space-y-4 text-sm">
+
+                        <div class="flex gap-3">
+                            <div class="status-dot bg-red-500 mt-1"></div>
+                            <div>
+                                <div class="font-medium">
+                                    RIO packet loss detected
+                                </div>
+                                <div class="text-slate-500 text-xs">
+                                    17 seconds ago
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <div class="status-dot bg-yellow-500 mt-1"></div>
+                            <div>
+                                <div class="font-medium">
+                                    Citrix TLS latency increased
+                                </div>
+                                <div class="text-slate-500 text-xs">
+                                    1 minute ago
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <div class="status-dot bg-green-500 mt-1"></div>
+                            <div>
+                                <div class="font-medium">
+                                    CPQ gateway restored
+                                </div>
+                                <div class="text-slate-500 text-xs">
+                                    3 minutes ago
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- CENTER -->
+            <section class="flex-1 relative topology-bg overflow-hidden">
+
+                <!-- CONNECTION LINES -->
+                <div class="line" style="width:250px; top:240px; left:50%; transform:rotate(0deg);">
+                    <div class="traffic"></div>
+                </div>
+
+                <div class="line" style="width:220px; top:310px; left:50%; transform:rotate(45deg);">
+                    <div class="traffic"></div>
+                </div>
+
+                <div class="line" style="width:220px; top:190px; left:50%; transform:rotate(-45deg);">
+                    <div class="traffic"></div>
+                </div>
+
+                <!-- CORE -->
+                <div class="node pulse glow-yellow" style="top:220px; left:50%; transform:translateX(-50%);">
+
+                    <i data-lucide="server" class="w-7 h-7 text-yellow-400 mb-2"></i>
+
+                    <div class="font-black text-lg">
+                        CORE
+                    </div>
+
+                    <div class="text-[10px] text-slate-400">
+                        99.99% UPTIME
+                    </div>
+
+                </div>
+
+                <!-- SAO -->
+                <div class="node healthy" style="top:80px; left:260px;">
+
+                    <div class="text-yellow-400 text-xs font-bold">
+                        SAO
+                    </div>
+
+                    <div class="text-3xl font-black">
+                        167
+                    </div>
+
+                    <div class="text-xs text-green-400">
+                        89 ONLINE
+                    </div>
+
+                </div>
+
+                <!-- RIO -->
+                <div class="node critical" style="top:420px; left:260px;">
+
+                    <div class="text-red-400 text-xs font-bold">
+                        RIO
+                    </div>
+
+                    <div class="text-3xl font-black">
+                        13
+                    </div>
+
+                    <div class="text-xs text-red-400">
+                        PACKET LOSS
+                    </div>
+
+                </div>
+
+                <!-- CPQ -->
+                <div class="node healthy" style="top:90px; right:260px;">
+
+                    <div class="text-green-400 text-xs font-bold">
+                        CPQ
+                    </div>
+
+                    <div class="text-3xl font-black">
+                        119
+                    </div>
+
+                    <div class="text-xs text-green-400">
+                        STABLE
+                    </div>
+
+                </div>
+
+                <!-- MAO -->
+                <div class="node warning" style="top:430px; right:260px;">
+
+                    <div class="text-yellow-400 text-xs font-bold">
+                        MAO
+                    </div>
+
+                    <div class="text-3xl font-black">
+                        5
+                    </div>
+
+                    <div class="text-xs text-yellow-400">
+                        HIGH LATENCY
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- RIGHT -->
+            <aside class="w-[360px] border-l border-slate-800 bg-[#0a1018] p-5 overflow-y-auto">
+
+                <!-- ALERTS -->
+                <div class="glass rounded-3xl p-5 border border-red-500/20">
+
+                    <div class="flex items-center justify-between mb-5">
+
+                        <div>
+                            <div class="text-lg font-black text-red-400">
+                                Critical Alerts
+                            </div>
+
+                            <div class="text-xs text-slate-500">
+                                Immediate action required
+                            </div>
+                        </div>
+
+                        <div class="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
+                            <i data-lucide="shield-alert" class="text-red-400"></i>
+                        </div>
+
+                    </div>
+
+                    <div class="space-y-4">
+
+                        <div class="bg-red-500/10 border border-red-500/20 rounded-2xl p-4">
+
+                            <div class="flex justify-between">
+
+                                <div class="font-semibold">
+                                    RIO Offline Devices
+                                </div>
+
+                                <div class="text-red-400 text-xs">
+                                    CRITICAL
+                                </div>
+
+                            </div>
+
+                            <div class="text-sm text-slate-400 mt-2">
+                                4 endpoints disconnected
+                            </div>
+
+                        </div>
+
+                        <div class="bg-yellow-500/10 border border-yellow-500/20 rounded-2xl p-4">
+
+                            <div class="flex justify-between">
+
+                                <div class="font-semibold">
+                                    Gateway High Latency
+                                </div>
+
+                                <div class="text-yellow-400 text-xs">
+                                    WARNING
+                                </div>
+
+                            </div>
+
+                            <div class="text-sm text-slate-400 mt-2">
+                                Average response 240ms
+                            </div>
+
+                        </div>
+
+                        <div class="bg-red-500/10 border border-red-500/20 rounded-2xl p-4">
+
+                            <div class="flex justify-between">
+
+                                <div class="font-semibold">
+                                    Citrix TLS Failure
+                                </div>
+
+                                <div class="text-red-400 text-xs">
+                                    DOWN
+                                </div>
+
+                            </div>
+
+                            <div class="text-sm text-slate-400 mt-2">
+                                HTTPS timeout detected
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- NETWORK TRAFFIC -->
+                <div class="glass rounded-3xl p-5 mt-5">
+
+                    <div class="flex items-center justify-between mb-5">
+
+                        <h3 class="font-black">
+                            Network Traffic
+                        </h3>
+
+                        <i data-lucide="arrow-left-right" class="text-yellow-400"></i>
+
+                    </div>
+
+                    <div class="space-y-5">
+
+                        <div>
+                            <div class="flex justify-between text-sm mb-2">
+                                <span>SAO → RIO</span>
+                                <span>245 Mbps</span>
+                            </div>
+
+                            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full w-[75%] bg-yellow-400 rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-sm mb-2">
+                                <span>CPQ → MAO</span>
+                                <span>114 Mbps</span>
+                            </div>
+
+                            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full w-[45%] bg-green-500 rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-sm mb-2">
+                                <span>VPN Traffic</span>
+                                <span>67 Active</span>
+                            </div>
+
+                            <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full w-[60%] bg-blue-500 rounded-full"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </aside>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+
 </body>
 </html>
